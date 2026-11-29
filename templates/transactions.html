@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - FinTrack{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="page-title">
+    <h1>All Transactions</h1>
+    <p>View, search, filter, and audit your financial records</p>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-secondary" onclick="openModalWithReceiptScanner()">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      Scan Receipt
+    </button>
+    <a href="/transactions/export/csv" class="btn btn-secondary">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      </svg>
+      Export CSV
+    </a>
+    <a href="/transactions/export/pdf{% if month %}?month={{ month }}{% endif %}" class="btn btn-secondary" title="Download Official Monthly PDF Statement">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+      Export PDF
+    </a>
+    <button class="btn btn-primary" onclick="openModal('addTransactionModal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Log Transaction
+    </button>
+  </div>
+</div>
+
+<!-- Filter Toolbar Card -->
+<div class="card" style="margin-bottom: 24px; padding: 20px;">
+  <form action="/transactions" method="GET" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;">
+    <div style="flex: 2; min-width: 200px;">
+      <label class="form-label">Search Description</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Search by note, merchant..." class="form-control">
+    </div>
+
+    <div style="flex: 1; min-width: 140px;">
+      <label class="form-label">Type</label>
+      <select name="type" class="form-control">
+        <option value="">All Types</option>
+        <option value="expense" {% if selected_type == 'expense' %}selected{% endif %}>Expenses Only</option>
+        <option value="income" {% if selected_type == 'income' %}selected{% endif %}>Income Only</option>
+      </select>
+    </div>
+
+    <div style="flex: 1.5; min-width: 160px;">
+      <label class="form-label">Category</label>
+      <select name="category_id" class="form-control">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if selected_category_id == cat.id %}selected{% endif %}>
+          {{ cat.name }} ({{ cat.type }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="flex: 1.2; min-width: 140px;">
+      <label class="form-label">Month</label>
+      <input type="month" name="month" value="{{ selected_month }}" class="form-control">
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      <button type="submit" class="btn btn-primary" style="padding: 11px 20px;">Filter</button>
+      <a href="/transactions" class="btn btn-secondary" style="padding: 11px 16px;">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Filter Summary Counters -->
+<div style="display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;">
+  <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); padding: 10px 18px; border-radius: var(--radius-sm); font-size: 0.88rem;">
+    <span style="color: var(--text-muted);">Filtered Inflow:</span> 
+    <strong style="color: var(--color-success); margin-left: 6px;">+{{ currency }}{{ "{:,.2f}".format(total_in) }}</strong>
+  </div>
+  <div style="background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.2); padding: 10px 18px; border-radius: var(--radius-sm); font-size: 0.88rem;">
+    <span style="color: var(--text-muted);">Filtered Outflow:</span> 
+    <strong style="color: var(--color-danger); margin-left: 6px;">-{{ currency }}{{ "{:,.2f}".format(total_ex) }}</strong>
+  </div>
+  <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); padding: 10px 18px; border-radius: var(--radius-sm); font-size: 0.88rem;">
+    <span style="color: var(--text-muted);">Total Count:</span> 
+    <strong style="color: var(--text-primary); margin-left: 6px;">{{ transactions|length }}</strong>
+  </div>
+</div>
+
+<!-- Transactions Table Card -->
+<div class="card">
+  {% if transactions %}
+  <div class="table-responsive">
+    <table class="custom-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Payment Method</th>
+          <th style="text-align: right;">Amount</th>
+          <th style="text-align: center;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+        <tr>
+          <td style="color: var(--text-secondary); font-size: 0.85rem; white-space: nowrap;">{{ tx.date }}</td>
+          <td>
+            {% if tx.type == 'income' %}
+            <span style="color: var(--color-success); font-weight: 700; font-size: 0.78rem; text-transform: uppercase;">Income</span>
+            {% else %}
+            <span style="color: var(--color-danger); font-weight: 700; font-size: 0.78rem; text-transform: uppercase;">Expense</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="category-tag">
+              <span class="category-dot" style="background-color: {{ tx.category.color if tx.category else '#6366f1' }};"></span>
+              {{ tx.category.name if tx.category else 'General' }}
+            </span>
+          </td>
+          <td style="font-weight: 500;">{{ tx.description or '-' }}</td>
+          <td style="color: var(--text-muted); font-size: 0.82rem;">{{ tx.payment_method }}</td>
+          <td style="text-align: right; white-space: nowrap;">
+            {% if tx.type == 'income' %}
+            <span class="amount-income">+{{ currency }}{{ "{:,.2f}".format(tx.amount) }}</span>
+            {% else %}
+            <span class="amount-expense">-{{ currency }}{{ "{:,.2f}".format(tx.amount) }}</span>
+            {% endif %}
+          </td>
+          <td style="text-align: center; white-space: nowrap;">
+            <button type="button" class="btn-edit-outline" title="Edit transaction"
+              data-id="{{ tx.id }}"
+              data-type="{{ tx.type }}"
+              data-amount="{{ tx.amount }}"
+              data-date="{{ tx.date }}"
+              data-category="{{ tx.category_id }}"
+              data-desc="{{ tx.description or '' }}"
+              data-method="{{ tx.payment_method }}"
+              onclick="openEditFromButton(this)">
+              ✎
+            </button>
+            <form action="/transactions/{{ tx.id }}/delete" method="POST" onsubmit="return confirm('Permanently delete this transaction?');" style="display: inline;">
+              <input type="hidden" name="redirect_to" value="/transactions">
+              <button type="submit" class="btn-danger-outline" title="Delete record">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
+    <div style="font-size: 42px; margin-bottom: 12px;">🔍</div>
+    <h3>No transactions found</h3>
+    <p style="font-size: 0.88rem; margin-top: 4px;">Try modifying your search or filter criteria, or record a new transaction.</p>
+    <button class="btn btn-primary" style="margin-top: 18px;" onclick="openModal('addTransactionModal')">
+      Log New Transaction
+    </button>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

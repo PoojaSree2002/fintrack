@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+
+{% block title %}Savings Goals & Targets - FinTrack{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="page-title">
+    <h1>Savings Goals & Targets</h1>
+    <p>Set financial milestones, track visual progress, and calculate required monthly pace</p>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary" onclick="openModal('addGoalModal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Add Savings Goal
+    </button>
+  </div>
+</div>
+
+<!-- Metrics Cards -->
+<div class="metrics-grid">
+  <div class="card metric-card accent-emerald">
+    <div class="metric-header">
+      <span class="metric-title">Total Saved</span>
+      <div class="metric-icon-wrap" style="color: #10b981;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ currency }}{{ "{:,.2f}".format(total_saved) }}</div>
+    <div class="metric-badge badge-positive">Accumulated across targets</div>
+  </div>
+
+  <div class="card metric-card accent-purple">
+    <div class="metric-header">
+      <span class="metric-title">Total Target Sum</span>
+      <div class="metric-icon-wrap" style="color: #8b5cf6;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ currency }}{{ "{:,.2f}".format(total_target) }}</div>
+    <div class="metric-badge badge-neutral">{{ currency }}{{ "{:,.2f}".format(total_remaining) }} to go</div>
+  </div>
+
+  <div class="card metric-card accent-cyan">
+    <div class="metric-header">
+      <span class="metric-title">Overall Progress</span>
+      <div class="metric-icon-wrap" style="color: #06b6d4;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ overall_percentage }}%</div>
+    <div class="progress-container" style="margin-top: 8px;">
+      <div class="progress-bar success" style="width: {{ overall_percentage }}%;"></div>
+    </div>
+  </div>
+
+  <div class="card metric-card accent-indigo">
+    <div class="metric-header">
+      <span class="metric-title">Milestones</span>
+      <div class="metric-icon-wrap" style="color: #6366f1;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ completed_count }} / {{ goals|length }}</div>
+    <div class="metric-badge badge-positive">{{ completed_count }} achieved · {{ active_count }} active</div>
+  </div>
+</div>
+
+<!-- Goals Cards Grid -->
+{% if goals %}
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px; margin-bottom: 30px;">
+  {% for goal in goals %}
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px; border-top: 4px solid {{ goal.color }};">
+    <div>
+      <!-- Header -->
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: {{ goal.color }}22; border: 1.5px solid {{ goal.color }}55; font-size: 1.4rem;">
+            {{ goal.icon }}
+          </span>
+          <div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">{{ goal.name }}</h3>
+            <span style="font-size: 0.75rem; color: var(--text-muted); background: var(--bg-card-hover); padding: 2px 7px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+              {{ goal.category_name }}
+            </span>
+          </div>
+        </div>
+
+        {% if goal.is_completed %}
+        <span style="font-size: 0.75rem; font-weight: 700; background: var(--color-success-bg); color: var(--color-success); padding: 4px 9px; border-radius: var(--radius-full); border: 1px solid rgba(16, 185, 129, 0.3);">
+          🎉 Reached!
+        </span>
+        {% elif goal.time_left_str %}
+        <span style="font-size: 0.73rem; font-weight: 600; background: var(--bg-card-hover); color: var(--text-muted); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          ⏳ {{ goal.time_left_str }}
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- Amount and Progress Bar -->
+      <div style="margin-top: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+          <span style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary);">
+            {{ currency }}{{ "{:,.2f}".format(goal.current_amount) }}
+          </span>
+          <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
+            of {{ currency }}{{ "{:,.2f}".format(goal.target_amount) }} ({{ goal.raw_percentage }}%)
+          </span>
+        </div>
+
+        <div class="progress-container" style="height: 10px; background: var(--bg-card-hover); border-radius: 6px;">
+          <div class="progress-bar" style="width: {{ goal.percentage }}%; background: {{ goal.color }}; border-radius: 6px;"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-top: 6px; color: var(--text-muted);">
+          <span>{{ currency }}{{ "{:,.2f}".format(goal.remaining) }} remaining</span>
+          {% if goal.target_date %}
+          <span>Due: {{ goal.target_date }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Planning Strategy Note -->
+      {% if not goal.is_completed and goal.monthly_needed %}
+      <div style="margin-top: 14px; padding: 8px 12px; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: var(--radius-sm); font-size: 0.8rem; color: var(--accent-primary); display: flex; align-items: center; justify-content: space-between;">
+        <span>💡 Suggested Contribution:</span>
+        <strong style="font-weight: 700;">{{ currency }}{{ "{:,.2f}".format(goal.monthly_needed) }}/month</strong>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Actions Row -->
+    <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-subtle); padding-top: 14px; margin-top: 10px; gap: 6px;">
+      <div style="display: flex; gap: 6px;">
+        <button 
+          type="button" 
+          class="btn btn-secondary" 
+          style="padding: 6px 12px; font-size: 0.82rem; font-weight: 600; color: var(--color-success);"
+          onclick="openDepositModal('{{ goal.id }}', '{{ goal.name|replace('\'', '\\\'') }}')">
+          + Deposit
+        </button>
+        {% if goal.current_amount > 0 %}
+        <button 
+          type="button" 
+          class="btn btn-secondary" 
+          style="padding: 6px 12px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted);"
+          onclick="openWithdrawModal('{{ goal.id }}', '{{ goal.name|replace('\'', '\\\'') }}', '{{ goal.current_amount }}')">
+          - Withdraw
+        </button>
+        {% endif %}
+      </div>
+
+      <div style="display: flex; gap: 4px;">
+        <button 
+          type="button" 
+          class="btn-edit-outline" 
+          title="Edit goal"
+          onclick="openEditGoal('{{ goal.id }}', '{{ goal.name|replace('\'', '\\\'') }}', '{{ goal.target_amount }}', '{{ goal.target_date or '' }}', '{{ goal.category_name }}', '{{ goal.icon }}', '{{ goal.color }}')">
+          ✎
+        </button>
+        <form action="/goals/{{ goal.id }}/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete \'{{ goal.name }}\'?');">
+          <button type="submit" class="btn-danger-outline" title="Delete goal">🗑</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 60px 20px;">
+  <div style="font-size: 48px; margin-bottom: 14px;">🎯</div>
+  <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">No Savings Goals Set Yet</h2>
+  <p style="color: var(--text-muted); font-size: 0.92rem; max-width: 480px; margin: 0 auto 20px;">
+    Define targeted milestones like an Emergency Fund, Dream Vacation, New Car, or Home Downpayment to stay motivated and on budget.
+  </p>
+  <button class="btn btn-primary" onclick="openModal('addGoalModal')">
+    Create Your First Savings Goal
+  </button>
+</div>
+{% endif %}
+
+<!-- Modal: Add Savings Goal -->
+<div class="modal-overlay" id="addGoalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Create New Savings Goal</h2>
+      <button class="modal-close" onclick="closeModal('addGoalModal')">&times;</button>
+    </div>
+    <form action="/goals/add" method="POST">
+      <div class="form-group">
+        <label class="form-label">Goal Title</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. 6-Month Emergency Fund, Japan Trip 2027" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Target Amount ({{ currency }})</label>
+          <input type="number" step="0.01" min="1" name="target_amount" class="form-control" placeholder="5000.00" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Current Saved ({{ currency }})</label>
+          <input type="number" step="0.01" min="0" name="current_amount" class="form-control" placeholder="0.00" value="0.00">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Target Completion Date (Optional)</label>
+          <input type="date" name="target_date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category_name" class="form-control">
+            <option value="Emergency Fund">🛡️ Emergency Fund</option>
+            <option value="Travel & Vacation">✈️ Travel & Vacation</option>
+            <option value="Tech & Gadgets">💻 Tech & Gadgets</option>
+            <option value="Vehicle & Transport">🚗 Vehicle & Transport</option>
+            <option value="Real Estate & Home">🏠 Real Estate & Home</option>
+            <option value="Investments">📈 Investments</option>
+            <option value="Education & Learning">📚 Education</option>
+            <option value="General Savings">🎯 General Savings</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Emoji Picker -->
+      <div class="form-group">
+        <label class="form-label">Icon / Emoji</label>
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="addGoalIconInput" name="icon" class="form-control" value="🎯" style="width: 70px; text-align: center; font-size: 1.2rem;" maxlength="4" required>
+          <span style="font-size: 0.8rem; color: var(--text-muted); align-self: center;">Pick an emoji icon:</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for em in ['🎯', '🛡️', '✈️', '💻', '🚗', '🏠', '📈', '💍', '📚', '🌴', '🏖️', '⚡', '🎁', '💰', '🐾'] %}
+          <button type="button" class="btn" style="padding: 4px 8px; font-size: 1.1rem; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;" onclick="document.getElementById('addGoalIconInput').value = '{{ em }}';">
+            {{ em }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Color Swatches -->
+      <div class="form-group">
+        <label class="form-label">Theme Color</label>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+          <input type="color" id="addGoalColorInput" name="color" value="#10b981" style="width: 42px; height: 38px; border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer; padding: 2px;">
+          <span id="addGoalColorHex" style="font-family: monospace; font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">#10b981</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for col, label in [('#10b981', 'Emerald'), ('#06b6d4', 'Cyan'), ('#6366f1', 'Indigo'), ('#8b5cf6', 'Purple'), ('#ec4899', 'Pink'), ('#f59e0b', 'Amber'), ('#f43f5e', 'Rose'), ('#0ea5e9', 'Sky')] %}
+          <button type="button" title="{{ label }}" style="width: 26px; height: 26px; border-radius: 50%; background: {{ col }}; border: 2px solid #ffffff; box-shadow: 0 0 0 1px var(--border-subtle); cursor: pointer;" onclick="document.getElementById('addGoalColorInput').value = '{{ col }}'; document.getElementById('addGoalColorHex').innerText = '{{ col }}';"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addGoalModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Goal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Deposit to Goal -->
+<div class="modal-overlay" id="depositGoalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Savings Deposit</h2>
+      <button class="modal-close" onclick="closeModal('depositGoalModal')">&times;</button>
+    </div>
+    <form id="depositGoalForm" action="" method="POST">
+      <input type="hidden" name="redirect_to" value="/goals">
+      <div style="margin-bottom: 14px; padding: 12px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+        <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Contributing to:</div>
+        <div id="depositGoalName" style="font-weight: 700; font-size: 1rem; color: var(--text-primary); margin-top: 2px;"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Deposit Amount ({{ currency }})</label>
+        <input type="number" step="0.01" min="0.01" name="amount" class="form-control" placeholder="100.00" required autofocus>
+      </div>
+
+      <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+        <input type="checkbox" id="depositLogTx" name="log_transaction" value="1" style="cursor: pointer; width: 16px; height: 16px;">
+        <label for="depositLogTx" style="font-size: 0.85rem; color: var(--text-secondary); cursor: pointer;">
+          Also record this deposit in my Transactions Ledger
+        </label>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('depositGoalModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="background: var(--color-success); border-color: var(--color-success);">
+          Deposit Funds
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Withdraw from Goal -->
+<div class="modal-overlay" id="withdrawGoalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Withdraw from Goal</h2>
+      <button class="modal-close" onclick="closeModal('withdrawGoalModal')">&times;</button>
+    </div>
+    <form id="withdrawGoalForm" action="" method="POST">
+      <input type="hidden" name="redirect_to" value="/goals">
+      <div style="margin-bottom: 14px; padding: 12px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+        <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Withdrawing from:</div>
+        <div id="withdrawGoalName" style="font-weight: 700; font-size: 1rem; color: var(--text-primary); margin-top: 2px;"></div>
+        <div id="withdrawGoalMax" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Withdrawal Amount ({{ currency }})</label>
+        <input type="number" step="0.01" min="0.01" id="withdrawAmountInput" name="amount" class="form-control" placeholder="50.00" required autofocus>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('withdrawGoalModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="background: var(--color-danger); border-color: var(--color-danger);">
+          Confirm Withdrawal
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Savings Goal -->
+<div class="modal-overlay" id="editGoalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Edit Savings Goal</h2>
+      <button class="modal-close" onclick="closeModal('editGoalModal')">&times;</button>
+    </div>
+    <form id="editGoalForm" action="" method="POST">
+      <div class="form-group">
+        <label class="form-label">Goal Title</label>
+        <input type="text" id="editGoalName" name="name" class="form-control" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Target Amount ({{ currency }})</label>
+          <input type="number" step="0.01" min="1" id="editGoalTargetAmount" name="target_amount" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Date (Optional)</label>
+          <input type="date" id="editGoalTargetDate" name="target_date" class="form-control">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="editGoalCategory" name="category_name" class="form-control">
+          <option value="Emergency Fund">🛡️ Emergency Fund</option>
+          <option value="Travel & Vacation">✈️ Travel & Vacation</option>
+          <option value="Tech & Gadgets">💻 Tech & Gadgets</option>
+          <option value="Vehicle & Transport">🚗 Vehicle & Transport</option>
+          <option value="Real Estate & Home">🏠 Real Estate & Home</option>
+          <option value="Investments">📈 Investments</option>
+          <option value="Education & Learning">📚 Education</option>
+          <option value="General Savings">🎯 General Savings</option>
+        </select>
+      </div>
+
+      <!-- Emoji Picker -->
+      <div class="form-group">
+        <label class="form-label">Icon / Emoji</label>
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="editGoalIconInput" name="icon" class="form-control" value="🎯" style="width: 70px; text-align: center; font-size: 1.2rem;" maxlength="4" required>
+          <span style="font-size: 0.8rem; color: var(--text-muted); align-self: center;">Pick an emoji icon:</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for em in ['🎯', '🛡️', '✈️', '💻', '🚗', '🏠', '📈', '💍', '📚', '🌴', '🏖️', '⚡', '🎁', '💰', '🐾'] %}
+          <button type="button" class="btn" style="padding: 4px 8px; font-size: 1.1rem; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;" onclick="document.getElementById('editGoalIconInput').value = '{{ em }}';">
+            {{ em }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Color Swatches -->
+      <div class="form-group">
+        <label class="form-label">Theme Color</label>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+          <input type="color" id="editGoalColorInput" name="color" value="#10b981" style="width: 42px; height: 38px; border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer; padding: 2px;">
+          <span id="editGoalColorHex" style="font-family: monospace; font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">#10b981</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for col, label in [('#10b981', 'Emerald'), ('#06b6d4', 'Cyan'), ('#6366f1', 'Indigo'), ('#8b5cf6', 'Purple'), ('#ec4899', 'Pink'), ('#f59e0b', 'Amber'), ('#f43f5e', 'Rose'), ('#0ea5e9', 'Sky')] %}
+          <button type="button" title="{{ label }}" style="width: 26px; height: 26px; border-radius: 50%; background: {{ col }}; border: 2px solid #ffffff; box-shadow: 0 0 0 1px var(--border-subtle); cursor: pointer;" onclick="document.getElementById('editGoalColorInput').value = '{{ col }}'; document.getElementById('editGoalColorHex').innerText = '{{ col }}';"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editGoalModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Add/Edit Goal Color pickers hex sync
+  document.getElementById('addGoalColorInput')?.addEventListener('input', (e) => {
+    document.getElementById('addGoalColorHex').innerText = e.target.value;
+  });
+  document.getElementById('editGoalColorInput')?.addEventListener('input', (e) => {
+    document.getElementById('editGoalColorHex').innerText = e.target.value;
+  });
+
+  function openDepositModal(id, name) {
+    const form = document.getElementById('depositGoalForm');
+    if (form) form.action = `/goals/${id}/deposit`;
+    const nameEl = document.getElementById('depositGoalName');
+    if (nameEl) nameEl.innerText = name;
+    openModal('depositGoalModal');
+  }
+
+  function openWithdrawModal(id, name, maxAmt) {
+    const form = document.getElementById('withdrawGoalForm');
+    if (form) form.action = `/goals/${id}/withdraw`;
+    const nameEl = document.getElementById('withdrawGoalName');
+    if (nameEl) nameEl.innerText = name;
+    const maxEl = document.getElementById('withdrawGoalMax');
+    if (maxEl) maxEl.innerText = `Currently available: ${maxAmt}`;
+    const amtInput = document.getElementById('withdrawAmountInput');
+    if (amtInput) amtInput.max = maxAmt;
+    openModal('withdrawGoalModal');
+  }
+
+  function openEditGoal(id, name, targetAmt, targetDate, category, icon, color) {
+    const form = document.getElementById('editGoalForm');
+    if (form) form.action = `/goals/${id}/edit`;
+    
+    const nameInput = document.getElementById('editGoalName');
+    if (nameInput) nameInput.value = name;
+
+    const amtInput = document.getElementById('editGoalTargetAmount');
+    if (amtInput) amtInput.value = targetAmt;
+
+    const dateInput = document.getElementById('editGoalTargetDate');
+    if (dateInput) dateInput.value = targetDate || '';
+
+    const catSelect = document.getElementById('editGoalCategory');
+    if (catSelect) catSelect.value = category || 'General Savings';
+
+    const iconInput = document.getElementById('editGoalIconInput');
+    if (iconInput) iconInput.value = icon || '🎯';
+
+    const colInput = document.getElementById('editGoalColorInput');
+    const colHex = document.getElementById('editGoalColorHex');
+    if (colInput) colInput.value = color || '#10b981';
+    if (colHex) colHex.innerText = color || '#10b981';
+
+    openModal('editGoalModal');
+  }
+</script>
+{% endblock %}
+

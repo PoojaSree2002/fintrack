@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - FinTrack</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=20261117_light_v2">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('fintrack_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;">
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">💎</div>
+        <h2>Welcome Back</h2>
+        <p>Sign in to monitor your finances and savings</p>
+      </div>
+
+      {% if msg %}
+      <div class="alert-toast alert-success" style="margin-bottom: 20px;">
+        <span>{{ msg }}</span>
+      </div>
+      {% endif %}
+
+      {% if error %}
+      <div class="alert-toast alert-error" style="margin-bottom: 20px;">
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form action="/login" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" value="{{ email or '' }}" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px; padding: 12px;">Sign In to FinTrack</button>
+      </form>
+
+      <div class="auth-footer">
+        Don't have an account? <a href="/register">Create an account</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account - FinTrack</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=20261117_light_v2">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('fintrack_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;">
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">💎</div>
+        <h2>Start Your Journey</h2>
+        <p>Take full control of your personal finances</p>
+      </div>
+
+      {% if error %}
+      <div class="alert-toast alert-error" style="margin-bottom: 20px;">
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form action="/register" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="full_name">Full Name</label>
+          <input type="text" id="full_name" name="full_name" class="form-control" placeholder="Alex Morgan" value="{{ full_name or '' }}" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="alex@example.com" value="{{ email or '' }}" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm_password">Confirm</label>
+            <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="••••••••" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="currency">Preferred Currency</label>
+          <select id="currency" name="currency" class="form-control">
+            <option value="$" {% if currency == '$' %}selected{% endif %}>$ - USD ($)</option>
+            <option value="₹" {% if currency == '₹' %}selected{% endif %}>₹ - INR (₹)</option>
+            <option value="€" {% if currency == '€' %}selected{% endif %}>€ - EUR (€)</option>
+            <option value="£" {% if currency == '£' %}selected{% endif %}>£ - GBP (£)</option>
+            <option value="¥" {% if currency == '¥' %}selected{% endif %}>¥ - JPY (¥)</option>
+            <option value="C$" {% if currency == 'C$' %}selected{% endif %}>C$ - CAD (C$)</option>
+            <option value="A$" {% if currency == 'A$' %}selected{% endif %}>A$ - AUD (A$)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px; padding: 12px;">Create Free Account</button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="/login">Sign in here</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

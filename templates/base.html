@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Personal Finance Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=20261128_clean_v3">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('fintrack_theme');
+      if (!saved || saved === 'dark') {
+        saved = 'light';
+        localStorage.setItem('fintrack_theme', 'light');
+      }
+      document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand-section">
+        <div class="brand-logo">💎</div>
+        <div class="brand-text">
+          <h2>FinTrack</h2>
+          <span>Finance Tracker</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a href="/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="/transactions" class="nav-link {% if active_page == 'transactions' %}active{% endif %}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+          </svg>
+          <span>Transactions</span>
+        </a>
+
+        <a href="/budgets" class="nav-link {% if active_page == 'budgets' %}active{% endif %}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Budgets</span>
+        </a>
+
+        <a href="/subscriptions" class="nav-link {% if active_page == 'subscriptions' %}active{% endif %}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Subscriptions</span>
+        </a>
+
+        <a href="/categories" class="nav-link {% if active_page == 'categories' %}active{% endif %}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+          <span>Categories</span>
+        </a>
+
+        <a href="/goals" class="nav-link {% if active_page == 'goals' %}active{% endif %}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Savings Goals</span>
+        </a>
+
+        <a href="/analytics" class="nav-link {% if active_page == 'analytics' %}active{% endif %}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span>Analytics & AI</span>
+        </a>
+      </nav>
+
+      <!-- Currency Switcher Widget -->
+      <div style="padding: 10px 18px; border-top: 1px solid var(--border-subtle); background: var(--sidebar-user-bg);">
+        <form action="/update-currency" method="POST" id="currencyQuickForm" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <input type="hidden" name="redirect_to" value="{{ request.url.path }}">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 0.95rem;">💱</span>
+            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Currency</span>
+          </div>
+          <select name="currency" onchange="this.form.submit()" class="form-control" style="width: auto; padding: 4px 8px; font-size: 0.82rem; cursor: pointer; border-radius: var(--radius-sm);">
+            <option value="₹" {% if user.currency == '₹' %}selected{% endif %}>₹ Rupee (INR)</option>
+            <option value="$" {% if user.currency == '$' %}selected{% endif %}>$ Dollar (USD)</option>
+            <option value="€" {% if user.currency == '€' %}selected{% endif %}>€ Euro (EUR)</option>
+            <option value="£" {% if user.currency == '£' %}selected{% endif %}>£ Pound (GBP)</option>
+          </select>
+        </form>
+      </div>
+
+      <!-- Theme Switcher Widget -->
+      <div style="padding: 10px 18px; border-top: 1px solid var(--border-subtle); background: var(--sidebar-user-bg); display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 0.95rem;">🎨</span>
+          <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Theme</span>
+        </div>
+        <select id="themeSelect" onchange="changeTheme(this.value)" class="form-control" style="width: auto; padding: 4px 8px; font-size: 0.82rem; cursor: pointer; border-radius: var(--radius-sm);">
+          <option value="light">☀️ Light</option>
+          <option value="dark">🌙 Dark</option>
+        </select>
+      </div>
+
+      <div class="user-profile-section">
+        <div class="user-avatar-badge">
+          <div class="avatar">{{ user.full_name[0] | upper }}</div>
+          <div class="user-details">
+            <h4>{{ user.full_name }}</h4>
+            <p>{{ user.email }}</p>
+          </div>
+        </div>
+        <a href="/logout" class="btn-logout" title="Sign out">
+          <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top Flash Message Alerts -->
+      {% if msg %}
+      <div class="alert-toast alert-success">
+        <span>✅ {{ msg }}</span>
+        <button onclick="this.parentElement.remove()" style="background:none;border:none;color:inherit;cursor:pointer;">✕</button>
+      </div>
+      {% endif %}
+
+      {% if error %}
+      <div class="alert-toast alert-error">
+        <span>⚠️ {{ error }}</span>
+        <button onclick="this.parentElement.remove()" style="background:none;border:none;color:inherit;cursor:pointer;">✕</button>
+      </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Global Modal: Add Transaction -->
+  <div id="addTransactionModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Log New Transaction</h3>
+        <button class="btn-close-modal" onclick="closeModal('addTransactionModal')">✕</button>
+      </div>
+      <form action="/transactions/add" method="POST" class="modal-body">
+        <input type="hidden" name="redirect_to" value="{{ request.url.path }}">
+
+        <!-- OCR Receipt Scanner Dropzone -->
+        <div class="receipt-scanner-zone" id="receiptDropzone">
+          <input type="file" id="receiptFileInput" accept="image/png, image/jpeg, image/jpg, image/webp" style="display: none;" onchange="handleReceiptFile(this.files[0])">
+          <div class="receipt-zone-content" onclick="document.getElementById('receiptFileInput').click()">
+            <div class="receipt-zone-icon">📷</div>
+            <div class="receipt-zone-text">
+              <span class="highlight">Auto-fill via Receipt (OCR):</span> Drag & drop or <span class="link-text">Browse Image</span>
+              <div class="receipt-zone-sub">Automatically extracts merchant, amount, category & date</div>
+            </div>
+          </div>
+          <div id="receiptScanStatus" class="receipt-scan-status" style="display: none;">
+            <div class="scanner-spinner"></div>
+            <span id="receiptScanStatusText">Scanning receipt with OCR...</span>
+          </div>
+        </div>
+
+        <!-- Transaction Type Radio -->
+        <div class="type-selector">
+          <input type="radio" id="type_expense" name="type" value="expense" checked>
+          <label for="type_expense" class="lbl-expense">💸 Expense</label>
+
+          <input type="radio" id="type_income" name="type" value="income">
+          <label for="type_income" class="lbl-income">💰 Income</label>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="amount">Amount ({{ currency or '$' }}) *</label>
+            <input type="number" step="0.01" min="0.01" id="amount" name="amount" class="form-control" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="date">Date *</label>
+            <input type="date" id="date" name="date" class="form-control" value="{{ today_str or '' }}" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="category_id">Category *</label>
+          <select id="category_id" name="category_id" class="form-control" required>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" data-type="{{ cat.type }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Note / Description</label>
+          <input type="text" id="description" name="description" class="form-control" placeholder="e.g. Whole Foods grocery, Salary, Uber trip">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="payment_method">Payment Method</label>
+          <select id="payment_method" name="payment_method" class="form-control">
+            <option value="Credit Card">Credit Card</option>
+            <option value="Debit Card">Debit Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cash">Cash</option>
+            <option value="UPI / Wallet">UPI / Digital Wallet</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 24px;">
+          <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('addTransactionModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="flex: 1;">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Global Modal: Edit Transaction -->
+  <div id="editTransactionModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Edit Transaction</h3>
+        <button class="btn-close-modal" onclick="closeModal('editTransactionModal')">✕</button>
+      </div>
+      <form id="editTransactionForm" action="/transactions/0/edit" method="POST" class="modal-body">
+        <input type="hidden" name="redirect_to" value="{{ request.url.path }}">
+
+        <!-- Transaction Type Radio -->
+        <div class="type-selector">
+          <input type="radio" id="edit_type_expense" name="type" value="expense">
+          <label for="edit_type_expense" class="lbl-expense">💸 Expense</label>
+
+          <input type="radio" id="edit_type_income" name="type" value="income">
+          <label for="edit_type_income" class="lbl-income">💰 Income</label>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="edit_amount">Amount ({{ currency or '$' }}) *</label>
+            <input type="number" step="0.01" min="0.01" id="edit_amount" name="amount" class="form-control" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit_date">Date *</label>
+            <input type="date" id="edit_date" name="date" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="edit_category_id">Category *</label>
+          <select id="edit_category_id" name="category_id" class="form-control" required>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" data-type="{{ cat.type }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="edit_description">Note / Description</label>
+          <input type="text" id="edit_description" name="description" class="form-control" placeholder="e.g. Whole Foods grocery, Salary, Uber trip">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="edit_payment_method">Payment Method</label>
+          <select id="edit_payment_method" name="payment_method" class="form-control">
+            <option value="Credit Card">Credit Card</option>
+            <option value="Debit Card">Debit Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cash">Cash</option>
+            <option value="UPI / Wallet">UPI / Digital Wallet</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 24px;">
+          <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('editTransactionModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="flex: 1;">Update Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    // Set default date if empty
+    const dateInput = document.getElementById('date');
+    if (dateInput && !dateInput.value) {
+      dateInput.value = new Date().toISOString().split('T')[0];
+    }
+  </script>
+</body>
+</html>

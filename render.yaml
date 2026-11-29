@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: fintrack-finance
+    env: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 8000
+

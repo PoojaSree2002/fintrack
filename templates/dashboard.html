@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - FinTrack{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="page-title">
+    <h1>Financial Overview</h1>
+    <p>Real-time insights for <strong>{{ current_month_name }}</strong></p>
+  </div>
+  <div class="topbar-actions">
+    <a href="/transactions/export/csv" class="btn btn-secondary">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      </svg>
+      Export CSV
+    </a>
+    <a href="/transactions/export/pdf" class="btn btn-secondary" title="Download Monthly PDF Statement">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+      Statement PDF
+    </a>
+    <button class="btn btn-primary" onclick="openModal('addTransactionModal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Log Transaction
+    </button>
+  </div>
+</div>
+
+{% if welcome %}
+<div class="alert-toast alert-success">
+  <span>🎉 Welcome to FinTrack, {{ user.full_name }}! Start by logging your current salary or today's expenses.</span>
+  <button onclick="this.parentElement.remove()" style="background:none;border:none;color:inherit;cursor:pointer;">✕</button>
+</div>
+{% endif %}
+
+{% if budget_alerts %}
+<div class="alert-toast alert-warning">
+  <div>
+    <strong>⚠️ Budget Attention Needed:</strong>
+    <ul style="margin-top: 4px; margin-left: 20px;">
+      {% for alert in budget_alerts %}
+      <li>{{ alert }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <button onclick="this.parentElement.remove()" style="background:none;border:none;color:inherit;cursor:pointer;">✕</button>
+</div>
+{% endif %}
+
+<!-- Key Metrics Grid -->
+<div class="metrics-grid">
+  <!-- Total Net Balance -->
+  <div class="card metric-card accent-purple">
+    <div class="metric-header">
+      <span class="metric-title">Total Net Balance</span>
+      <div class="metric-icon-wrap" style="color: #8b5cf6;">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ currency }}{{ "{:,.2f}".format(net_balance) }}</div>
+    <div class="metric-badge badge-neutral">All-time cumulative balance</div>
+  </div>
+
+  <!-- Monthly Income -->
+  <div class="card metric-card accent-emerald">
+    <div class="metric-header">
+      <span class="metric-title">Monthly Income</span>
+      <div class="metric-icon-wrap" style="color: #10b981;">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount" style="color: var(--color-success);">+{{ currency }}{{ "{:,.2f}".format(month_income) }}</div>
+    <div class="metric-badge badge-income">Received this month</div>
+  </div>
+
+  <!-- Monthly Expenses -->
+  <div class="card metric-card accent-rose">
+    <div class="metric-header">
+      <span class="metric-title">Monthly Expenses</span>
+      <div class="metric-icon-wrap" style="color: #f43f5e;">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount" style="color: var(--color-danger);">-{{ currency }}{{ "{:,.2f}".format(month_expense) }}</div>
+    <div class="metric-badge badge-expense">Spent this month</div>
+  </div>
+
+  <!-- Savings Rate -->
+  <div class="card metric-card accent-cyan">
+    <div class="metric-header">
+      <span class="metric-title">Savings Rate</span>
+      <div class="metric-icon-wrap" style="color: #0ea5e9;">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ savings_rate }}%</div>
+    <div class="metric-badge badge-neutral">
+      Net: {{ currency }}{{ "{:,.2f}".format(month_savings) }}
+    </div>
+  </div>
+</div>
+
+<!-- Analytics & Budgets Split View -->
+<div class="dashboard-grid">
+  <!-- Chart Card: Expense Breakdown -->
+  <div class="card">
+    <div class="section-header">
+      <h2>Expense Distribution</h2>
+      <span style="font-size: 0.8rem; color: var(--text-muted);">{{ current_month_name }}</span>
+    </div>
+
+    {% if chart_values and chart_values|sum > 0 %}
+    <div class="chart-wrapper">
+      <canvas id="categoryDoughnutChart"></canvas>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 50px 20px; color: var(--text-muted);">
+      <div style="font-size: 40px; margin-bottom: 12px;">📊</div>
+      <p style="font-weight: 500;">No expenses recorded for this month yet.</p>
+      <button class="btn btn-primary" style="margin-top: 14px;" onclick="openModal('addTransactionModal')">
+        Log an Expense
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Budget Targets Card -->
+  <div class="card">
+    <div class="section-header">
+      <h2>Budget Snapshot</h2>
+      <a href="/budgets" style="font-size: 0.82rem; color: var(--accent-primary); font-weight: 600;">Manage Budgets →</a>
+    </div>
+
+    {% if budget_cards %}
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      {% for b in budget_cards %}
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 0.9rem; font-weight: 600;">{{ b.category_name }}</span>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">
+            {{ currency }}{{ "{:,.0f}".format(b.spent) }} / {{ currency }}{{ "{:,.0f}".format(b.monthly_limit) }}
+          </span>
+        </div>
+        <div class="progress-container">
+          <div class="progress-bar {{ b.status_color }}" style="width: {{ b.percentage }}%;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-top: 4px; color: var(--text-muted);">
+          <span>{{ b.raw_percentage }}% used</span>
+          <span>{{ currency }}{{ "{:,.0f}".format(b.remaining) }} remaining</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px 10px; color: var(--text-muted);">
+      <div style="font-size: 36px; margin-bottom: 10px;">🎯</div>
+      <p style="font-size: 0.88rem;">No spending limits configured for this month.</p>
+      <a href="/budgets" class="btn btn-secondary" style="margin-top: 14px; font-size: 0.82rem;">
+        Set Category Limits
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Upcoming Recurring Bills Section -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="section-header">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <h2>Upcoming Recurring Bills</h2>
+      <span style="font-size: 0.76rem; background: var(--bg-card-hover); color: var(--accent-primary); border: 1px solid var(--border-subtle); padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 700;">
+        {{ currency }}{{ "{:,.2f}".format(monthly_commitments) }}/mo fixed
+      </span>
+    </div>
+    <a href="/subscriptions" style="font-size: 0.82rem; color: var(--accent-primary); font-weight: 600;">Manage Subscriptions →</a>
+  </div>
+
+  {% if upcoming_bills %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;">
+    {% for bill in upcoming_bills %}
+    <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between;">
+        <div>
+          <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">{{ bill.name }}</div>
+          <span style="font-size: 0.78rem; color: var(--text-muted);">{{ bill.category.name if bill.category else 'Subscription' }}</span>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-weight: 800; font-size: 1rem; color: var(--text-primary);">{{ currency }}{{ "{:,.2f}".format(bill.amount) }}</div>
+          <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: capitalize;">{{ bill.billing_cycle }}</span>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
+        {% if bill.urgency == 'danger' %}
+        <span style="font-size: 0.78rem; font-weight: 700; color: var(--color-danger);">⚠️ {{ bill.status_text }}</span>
+        {% elif bill.urgency == 'warning' %}
+        <span style="font-size: 0.78rem; font-weight: 700; color: var(--color-warning);">⏳ {{ bill.status_text }}</span>
+        {% else %}
+        <span style="font-size: 0.78rem; color: var(--text-secondary);">📅 {{ bill.status_text }}</span>
+        {% endif %}
+
+        <form action="/subscriptions/{{ bill.id }}/log-payment" method="POST" style="display: inline;">
+          <input type="hidden" name="redirect_to" value="/dashboard">
+          <button type="submit" class="btn btn-secondary" style="padding: 3px 8px; font-size: 0.75rem; border-radius: var(--radius-sm);" title="Mark as paid and record to ledger">
+            ⚡ Log Paid
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0; color: var(--text-secondary); font-size: 0.9rem;">
+    <span>No upcoming recurring bills due in the next 14 days.</span>
+    <a href="/subscriptions" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">+ Add Subscriptions</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Savings Goals Snapshot Section -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="section-header">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <h2>Savings Goals Progress</h2>
+      <span style="font-size: 0.76rem; background: rgba(16, 185, 129, 0.12); color: var(--color-success); border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 700;">
+        🎯 Milestones
+      </span>
+    </div>
+    <a href="/goals" style="font-size: 0.82rem; color: var(--accent-primary); font-weight: 600;">Manage Goals →</a>
+  </div>
+
+  {% if savings_goals %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;">
+    {% for goal in savings_goals %}
+    <div style="background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; border-top: 3px solid {{ goal.color }};">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 1.2rem;">{{ goal.icon }}</span>
+          <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">{{ goal.name }}</span>
+        </div>
+        {% if goal.is_completed %}
+        <span style="font-size: 0.72rem; font-weight: 700; color: var(--color-success); background: var(--color-success-bg); padding: 2px 6px; border-radius: var(--radius-sm);">Achieved 🎉</span>
+        {% else %}
+        <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">{{ goal.raw_percentage }}%</span>
+        {% endif %}
+      </div>
+      <div>
+        <div class="progress-container" style="height: 8px; background: var(--border-subtle); border-radius: 4px; margin-bottom: 6px;">
+          <div class="progress-bar" style="width: {{ goal.percentage }}%; background: {{ goal.color }}; border-radius: 4px;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted);">
+          <span>{{ currency }}{{ "{:,.0f}".format(goal.current_amount) }} saved</span>
+          <span>Target: {{ currency }}{{ "{:,.0f}".format(goal.target_amount) }}</span>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
+        <a href="/goals" class="btn btn-secondary" style="padding: 3px 8px; font-size: 0.75rem; border-radius: var(--radius-sm);">
+          + Contribute
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0; color: var(--text-secondary); font-size: 0.9rem;">
+    <span>No savings targets configured yet.</span>
+    <a href="/goals" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">+ Set a Goal</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Recent Transactions Section -->
+<div class="card">
+  <div class="section-header">
+    <h2>Recent Activity</h2>
+    <a href="/transactions" style="font-size: 0.82rem; color: var(--accent-primary); font-weight: 600;">View All Transactions →</a>
+  </div>
+
+  {% if recent_transactions %}
+  <div class="table-responsive">
+    <table class="custom-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Method</th>
+          <th style="text-align: right;">Amount</th>
+          <th style="text-align: center;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in recent_transactions %}
+        <tr>
+          <td style="color: var(--text-secondary); font-size: 0.84rem;">{{ tx.date }}</td>
+          <td>
+            <span class="category-tag">
+              <span class="category-dot" style="background-color: {{ tx.category.color if tx.category else '#6366f1' }};"></span>
+              {{ tx.category.name if tx.category else 'General' }}
+            </span>
+          </td>
+          <td style="font-weight: 500;">{{ tx.description or '-' }}</td>
+          <td style="color: var(--text-muted); font-size: 0.82rem;">{{ tx.payment_method }}</td>
+          <td style="text-align: right;">
+            {% if tx.type == 'income' %}
+            <span class="amount-income">+{{ currency }}{{ "{:,.2f}".format(tx.amount) }}</span>
+            {% else %}
+            <span class="amount-expense">-{{ currency }}{{ "{:,.2f}".format(tx.amount) }}</span>
+            {% endif %}
+          </td>
+          <td style="text-align: center; white-space: nowrap;">
+            <button type="button" class="btn-edit-outline" title="Edit transaction"
+              data-id="{{ tx.id }}"
+              data-type="{{ tx.type }}"
+              data-amount="{{ tx.amount }}"
+              data-date="{{ tx.date }}"
+              data-category="{{ tx.category_id }}"
+              data-desc="{{ tx.description or '' }}"
+              data-method="{{ tx.payment_method }}"
+              onclick="openEditFromButton(this)">
+              ✎
+            </button>
+            <form action="/transactions/{{ tx.id }}/delete" method="POST" onsubmit="return confirm('Delete this transaction?');" style="display: inline;">
+              <input type="hidden" name="redirect_to" value="/dashboard">
+              <button type="submit" class="btn-danger-outline" title="Delete">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+    <div style="font-size: 36px; margin-bottom: 8px;">💳</div>
+    <p>No transactions yet. Click <strong>Log Transaction</strong> above to get started!</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Chart.js Script for Category Distribution -->
+{% if chart_values and chart_values|sum > 0 %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const canvas = document.getElementById('categoryDoughnutChart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const labels = {{ chart_labels | tojson }};
+    const data = {{ chart_values | tojson }};
+    const colors = {{ chart_colors | tojson }};
+    const isLight = (document.documentElement.getAttribute('data-theme') || 'light') === 'light';
+    const borderColor = isLight ? '#ffffff' : '#111827';
+    const legendColor = isLight ? '#334155' : '#cbd5e1';
+
+    const centerTextPlugin = {
+      id: 'centerText',
+      beforeDraw(chart) {
+        if (!chart.chartArea) return;
+        const { ctx } = chart;
+        const x = (chart.chartArea.left + chart.chartArea.right) / 2;
+        const y = (chart.chartArea.top + chart.chartArea.bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        ctx.font = '600 11px Plus Jakarta Sans, sans-serif';
+        ctx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+        ctx.fillText('TOTAL EXPENSES', x, y - 10);
+        
+        ctx.font = '800 17px Plus Jakarta Sans, sans-serif';
+        ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+        const total = {{ month_expense }};
+        ctx.fillText('{{ currency }}' + total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), x, y + 10);
+        ctx.restore();
+      }
+    };
+
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: data,
+          backgroundColor: colors,
+          borderColor: borderColor,
+          borderWidth: 3,
+          hoverOffset: 6
+        }]
+      },
+      plugins: [centerTextPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: {
+              color: legendColor,
+              font: { family: 'Plus Jakarta Sans', size: 12, weight: '500' },
+              padding: 14,
+              boxWidth: 12,
+              usePointStyle: true
+            }
+          },
+          tooltip: {
+            backgroundColor: isLight ? 'rgba(15, 23, 42, 0.9)' : '#1e293b',
+            titleColor: '#f8fafc',
+            bodyColor: '#cbd5e1',
+            padding: 12,
+            callbacks: {
+              label: function(context) {
+                return ` ${context.label}: {{ currency }}${context.raw.toLocaleString()}`;
+              }
+            }
+          }
+        },
+        cutout: '64%'
+      }
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block title %}Subscriptions & Recurring Bills - FinTrack{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="page-title">
+    <h1>Subscriptions & Recurring Bills</h1>
+    <p>Track fixed commitments, upcoming due dates, and projected recurring costs</p>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary" onclick="openModal('addSubscriptionModal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Add Subscription
+    </button>
+  </div>
+</div>
+
+<!-- Metrics Cards -->
+<div class="metrics-grid">
+  <div class="card metric-card accent-purple">
+    <div class="metric-header">
+      <span class="metric-title">Monthly Commitments</span>
+      <div class="metric-icon-wrap" style="color: #8b5cf6;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ currency }}{{ "{:,.2f}".format(total_monthly) }}</div>
+    <div class="metric-badge badge-neutral">Estimated fixed monthly burn</div>
+  </div>
+
+  <div class="card metric-card accent-cyan">
+    <div class="metric-header">
+      <span class="metric-title">Annual Projected</span>
+      <div class="metric-icon-wrap" style="color: #0ea5e9;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ currency }}{{ "{:,.2f}".format(total_yearly) }}</div>
+    <div class="metric-badge badge-neutral">12-month commitment forecast</div>
+  </div>
+
+  <div class="card metric-card accent-emerald">
+    <div class="metric-header">
+      <span class="metric-title">Active Services</span>
+      <div class="metric-icon-wrap" style="color: #10b981;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ active_count }}</div>
+    <div class="metric-badge badge-neutral">{{ subscriptions|length }} Total recorded</div>
+  </div>
+</div>
+
+<!-- Subscriptions Ledger Table -->
+<div class="card">
+  <div class="section-header">
+    <h2>All Recurring Services</h2>
+    <span style="font-size: 0.84rem; color: var(--text-muted);">Sorted by next due date</span>
+  </div>
+
+  {% if subscriptions %}
+  <div class="table-responsive">
+    <table class="custom-table">
+      <thead>
+        <tr>
+          <th>Service Name</th>
+          <th>Category</th>
+          <th>Billing Cycle</th>
+          <th>Next Due</th>
+          <th>Payment Method</th>
+          <th style="text-align: right;">Cost</th>
+          <th style="text-align: center;">Log Payment</th>
+          <th style="text-align: center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in subscriptions %}
+        <tr style="{% if not s.is_active %}opacity: 0.55;{% endif %}">
+          <td>
+            <div style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem;">
+              {{ s.name }}
+              {% if not s.is_active %}
+              <span style="font-size: 0.72rem; background: var(--border-subtle); color: var(--text-muted); padding: 2px 6px; border-radius: var(--radius-sm); margin-left: 6px; text-transform: uppercase;">Paused</span>
+              {% endif %}
+            </div>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Due on day {{ s.due_day }} of month</span>
+          </td>
+          <td>
+            <span class="category-tag">
+              <span class="category-dot" style="background-color: {{ s.category.color if s.category else '#6366f1' }};"></span>
+              {{ s.category.name if s.category else 'Subscriptions' }}
+            </span>
+          </td>
+          <td>
+            <span style="font-size: 0.82rem; text-transform: capitalize; color: var(--text-secondary); font-weight: 500;">
+              {{ s.billing_cycle }}
+            </span>
+          </td>
+          <td>
+            {% if s.is_active %}
+              {% if s.urgency == 'danger' %}
+              <span style="display: inline-flex; align-items: center; gap: 4px; background: rgba(239, 68, 68, 0.12); color: var(--color-danger); border: 1px solid rgba(239, 68, 68, 0.3); padding: 3px 8px; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 700;">
+                ⚠️ {{ s.status_text }}
+              </span>
+              {% elif s.urgency == 'warning' %}
+              <span style="display: inline-flex; align-items: center; gap: 4px; background: rgba(245, 158, 11, 0.12); color: var(--color-warning); border: 1px solid rgba(245, 158, 11, 0.3); padding: 3px 8px; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 700;">
+                ⏳ {{ s.status_text }}
+              </span>
+              {% else %}
+              <span style="font-size: 0.84rem; color: var(--text-secondary); font-weight: 500;">
+                📅 {{ s.status_text }}
+              </span>
+              {% endif %}
+            {% else %}
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Inactive</span>
+            {% endif %}
+          </td>
+          <td style="color: var(--text-muted); font-size: 0.82rem;">{{ s.payment_method }}</td>
+          <td style="text-align: right; white-space: nowrap;">
+            <div style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem;">
+              {{ currency }}{{ "{:,.2f}".format(s.amount) }}
+            </div>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">
+              {% if s.billing_cycle == 'yearly' %}({{ currency }}{{ "{:,.2f}".format(s.monthly_cost) }}/mo){% else %}/month{% endif %}
+            </span>
+          </td>
+          <td style="text-align: center;">
+            <form action="/subscriptions/{{ s.id }}/log-payment" method="POST" style="display: inline;">
+              <input type="hidden" name="redirect_to" value="/subscriptions">
+              <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem; border-radius: var(--radius-sm);" title="Record this payment in transaction ledger">
+                ⚡ Log Paid
+              </button>
+            </form>
+          </td>
+          <td style="text-align: center; white-space: nowrap;">
+            <form action="/subscriptions/{{ s.id }}/toggle" method="POST" style="display: inline;">
+              <input type="hidden" name="redirect_to" value="/subscriptions">
+              <button type="submit" class="btn-edit-outline" title="{% if s.is_active %}Pause subscription{% else %}Resume subscription{% endif %}">
+                {% if s.is_active %}⏸️{% else %}▶️{% endif %}
+              </button>
+            </form>
+            <button type="button" class="btn-edit-outline" title="Edit subscription"
+              data-id="{{ s.id }}"
+              data-name="{{ s.name }}"
+              data-amount="{{ s.amount }}"
+              data-category="{{ s.category_id }}"
+              data-cycle="{{ s.billing_cycle }}"
+              data-day="{{ s.due_day }}"
+              data-method="{{ s.payment_method }}"
+              onclick="openEditSubModal(this)">
+              ✎
+            </button>
+            <form action="/subscriptions/{{ s.id }}/delete" method="POST" onsubmit="return confirm('Remove subscription {{ s.name }}?');" style="display: inline;">
+              <input type="hidden" name="redirect_to" value="/subscriptions">
+              <button type="submit" class="btn-danger-outline" title="Delete">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
+    <div style="font-size: 44px; margin-bottom: 12px;">📅</div>
+    <h3 style="color: var(--text-primary); margin-bottom: 6px;">No Subscriptions Tracked Yet</h3>
+    <p>Add your Netflix, Spotify, Rent, Gym, or Cloud services to forecast your monthly bills.</p>
+    <button class="btn btn-primary" style="margin-top: 16px;" onclick="openModal('addSubscriptionModal')">
+      + Add First Subscription
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal: Add Subscription -->
+<div id="addSubscriptionModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Add Recurring Subscription</h3>
+      <button class="btn-close-modal" onclick="closeModal('addSubscriptionModal')">✕</button>
+    </div>
+    <form action="/subscriptions/add" method="POST" class="modal-body">
+      <input type="hidden" name="redirect_to" value="/subscriptions">
+
+      <div class="form-group">
+        <label class="form-label" for="sub_name">Service / Bill Name *</label>
+        <input type="text" id="sub_name" name="name" class="form-control" placeholder="e.g. Netflix, Gym Membership, Internet, Rent" required autofocus>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="sub_amount">Amount ({{ currency }}) *</label>
+          <input type="number" step="0.01" min="0.01" id="sub_amount" name="amount" class="form-control" placeholder="15.99" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sub_due_day">Day of Month Due (1-31) *</label>
+          <input type="number" min="1" max="31" id="sub_due_day" name="due_day" class="form-control" value="1" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="sub_cycle">Billing Cycle</label>
+          <select id="sub_cycle" name="billing_cycle" class="form-control">
+            <option value="monthly" selected>Monthly</option>
+            <option value="yearly">Yearly / Annual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sub_category">Category *</label>
+          <select id="sub_category" name="category_id" class="form-control" required>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="sub_method">Payment Method</label>
+        <select id="sub_method" name="payment_method" class="form-control">
+          <option value="Credit Card" selected>Credit Card</option>
+          <option value="Debit Card">Debit Card</option>
+          <option value="Bank Transfer">Bank Transfer / Auto-Debit</option>
+          <option value="UPI / Wallet">UPI / Digital Wallet</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('addSubscriptionModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex: 1;">Save Subscription</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Subscription -->
+<div id="editSubscriptionModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Edit Subscription</h3>
+      <button class="btn-close-modal" onclick="closeModal('editSubscriptionModal')">✕</button>
+    </div>
+    <form id="editSubscriptionForm" action="/subscriptions/0/edit" method="POST" class="modal-body">
+      <input type="hidden" name="redirect_to" value="/subscriptions">
+
+      <div class="form-group">
+        <label class="form-label" for="edit_sub_name">Service / Bill Name *</label>
+        <input type="text" id="edit_sub_name" name="name" class="form-control" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="edit_sub_amount">Amount ({{ currency }}) *</label>
+          <input type="number" step="0.01" min="0.01" id="edit_sub_amount" name="amount" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit_sub_due_day">Day of Month Due (1-31) *</label>
+          <input type="number" min="1" max="31" id="edit_sub_due_day" name="due_day" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="edit_sub_cycle">Billing Cycle</label>
+          <select id="edit_sub_cycle" name="billing_cycle" class="form-control">
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly / Annual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit_sub_category">Category *</label>
+          <select id="edit_sub_category" name="category_id" class="form-control" required>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="edit_sub_method">Payment Method</label>
+        <select id="edit_sub_method" name="payment_method" class="form-control">
+          <option value="Credit Card">Credit Card</option>
+          <option value="Debit Card">Debit Card</option>
+          <option value="Bank Transfer">Bank Transfer / Auto-Debit</option>
+          <option value="UPI / Wallet">UPI / Digital Wallet</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('editSubscriptionModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex: 1;">Update Subscription</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEditSubModal(btn) {
+  const id = btn.getAttribute('data-id');
+  const name = btn.getAttribute('data-name');
+  const amount = btn.getAttribute('data-amount');
+  const catId = btn.getAttribute('data-category');
+  const cycle = btn.getAttribute('data-cycle');
+  const day = btn.getAttribute('data-day');
+  const method = btn.getAttribute('data-method');
+
+  const form = document.getElementById('editSubscriptionForm');
+  if (form) form.action = `/subscriptions/${id}/edit`;
+
+  document.getElementById('edit_sub_name').value = name;
+  document.getElementById('edit_sub_amount').value = parseFloat(amount).toFixed(2);
+  document.getElementById('edit_sub_due_day').value = day;
+  document.getElementById('edit_sub_cycle').value = cycle;
+  document.getElementById('edit_sub_category').value = catId;
+  document.getElementById('edit_sub_method').value = method;
+
+  openModal('editSubscriptionModal');
+}
+</script>
+{% endblock %}
+

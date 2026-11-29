@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics & Insights - FinTrack{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="page-title">
+    <h1>Financial Intelligence & AI Insights</h1>
+    <p>Predictive trends, cash flow velocity, and personalized advice</p>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary" onclick="openModal('addTransactionModal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Log Transaction
+    </button>
+  </div>
+</div>
+
+<!-- 6-Month Trend Chart Card -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="section-header">
+    <h2>6-Month Cash Flow Trend (Income vs. Expense)</h2>
+    <span style="font-size: 0.8rem; color: var(--text-muted);">Historical performance</span>
+  </div>
+
+  <div style="height: 320px; width: 100%;">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+
+<!-- Split Grid: Top Categories & AI Recommendations -->
+<div class="dashboard-grid">
+  <!-- Top Expense Categories Card -->
+  <div class="card">
+    <div class="section-header">
+      <h2>Top Spending Drivers</h2>
+      <span style="font-size: 0.82rem; color: var(--text-muted);">This Month</span>
+    </div>
+
+    {% if top_categories %}
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      {% for cat in top_categories %}
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 0.92rem; font-weight: 600;">{{ cat.name }}</span>
+          <span style="font-weight: 700; color: var(--text-primary);">{{ currency }}{{ "{:,.2f}".format(cat.amount) }} <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">({{ cat.percentage }}%)</span></span>
+        </div>
+        <div class="progress-container">
+          <div class="progress-bar normal" style="width: {{ cat.percentage }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px 10px; color: var(--text-muted);">
+      <p>No category expenses logged for this month yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Smart Financial Advisor Recommendations -->
+  <div class="card">
+    <div class="section-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 1.3rem;">🤖</span>
+        <h2>Smart Financial Coach</h2>
+      </div>
+      <span style="font-size: 0.75rem; background: rgba(99, 102, 241, 0.2); color: #818cf8; padding: 3px 8px; border-radius: var(--radius-sm); font-weight: 700;">AI Engine</span>
+    </div>
+
+    <div>
+      {% for adv in advice_items %}
+      <div class="advice-card advice-{{ adv.type }}">
+        <div class="advice-content">
+          <h4>{{ adv.title }}</h4>
+          <p>{{ adv.body }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js Trend Script -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    const labels = {{ trend_labels | tojson }};
+    const incomeData = {{ trend_income | tojson }};
+    const expenseData = {{ trend_expense | tojson }};
+
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Income',
+            data: incomeData,
+            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+            borderColor: '#10b981',
+            borderWidth: 1,
+            borderRadius: 6
+          },
+          {
+            label: 'Expenses',
+            data: expenseData,
+            backgroundColor: 'rgba(244, 63, 94, 0.75)',
+            borderColor: '#f43f5e',
+            borderWidth: 1,
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            grid: { color: 'rgba(148, 163, 184, 0.15)' },
+            ticks: { color: '#64748b', font: { family: 'Plus Jakarta Sans' } }
+          },
+          y: {
+            grid: { color: 'rgba(148, 163, 184, 0.15)' },
+            ticks: { 
+              color: '#64748b', 
+              font: { family: 'Plus Jakarta Sans' },
+              callback: function(val) { return '{{ currency }}' + val.toLocaleString(); }
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            labels: {
+              color: '#94a3b8',
+              font: { family: 'Plus Jakarta Sans', size: 12 },
+              usePointStyle: true
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleColor: '#f8fafc',
+            bodyColor: '#cbd5e1',
+            padding: 12,
+            callbacks: {
+              label: function(context) {
+                return ` ${context.dataset.label}: {{ currency }}${context.raw.toLocaleString()}`;
+              }
+            }
+          }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

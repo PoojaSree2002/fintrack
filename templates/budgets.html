@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Budgets - FinTrack{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="page-title">
+    <h1>Budget Planner</h1>
+    <p>Set spending targets by category and prevent overspending</p>
+  </div>
+  <div class="topbar-actions">
+    <!-- Month Picker Filter -->
+    <form action="/budgets" method="GET" style="display: flex; gap: 8px; align-items: center;">
+      <input type="month" name="month" value="{{ current_month_str }}" onchange="this.form.submit()" class="form-control" style="padding: 9px 12px; width: 170px;">
+    </form>
+    <button class="btn btn-primary" onclick="openModal('setBudgetModal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Set Category Budget
+    </button>
+  </div>
+</div>
+
+<!-- Overall Budget Overview Card -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="section-header">
+    <h2>Total Budget Status ({{ current_month_str }})</h2>
+    <span style="font-size: 0.9rem; font-weight: 700; color: {% if overall_percentage >= 100 %}var(--color-danger){% elif overall_percentage >= 80 %}var(--color-warning){% else %}var(--color-success){% endif %};">
+      {{ overall_percentage }}% Allocated Spent
+    </span>
+  </div>
+
+  <div class="progress-container" style="height: 12px;">
+    <div class="progress-bar {% if overall_percentage >= 100 %}danger{% elif overall_percentage >= 80 %}warning{% else %}normal{% endif %}" style="width: {{ overall_percentage }}%;"></div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px;">
+    <div>
+      <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Total Budget Limit</span>
+      <div style="font-size: 1.3rem; font-weight: 800; color: var(--text-primary);">{{ currency }}{{ "{:,.2f}".format(total_budgeted) }}</div>
+    </div>
+    <div>
+      <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Total Spent</span>
+      <div style="font-size: 1.3rem; font-weight: 800; color: var(--color-danger);">{{ currency }}{{ "{:,.2f}".format(total_spent_budgeted) }}</div>
+    </div>
+    <div>
+      <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Total Remaining</span>
+      <div style="font-size: 1.3rem; font-weight: 800; color: var(--color-success);">{{ currency }}{{ "{:,.2f}".format(overall_remaining) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Category Budgets Grid -->
+{% if budgets %}
+<div class="budget-grid">
+  {% for b in budgets %}
+  <div class="card budget-card">
+    <div>
+      <div class="budget-top">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="category-dot" style="background-color: {{ b.category_color }}; width: 12px; height: 12px;"></span>
+          <h3 style="font-size: 1.05rem; font-weight: 700;">{{ b.category_name }}</h3>
+        </div>
+        <div>
+          {% if b.raw_percentage >= 100 %}
+          <span style="font-size: 0.75rem; font-weight: 700; background: var(--color-danger-bg); color: #fb7185; padding: 4px 8px; border-radius: var(--radius-sm);">Over Limit!</span>
+          {% elif b.raw_percentage >= 80 %}
+          <span style="font-size: 0.75rem; font-weight: 700; background: var(--color-warning-bg); color: #fbbf24; padding: 4px 8px; border-radius: var(--radius-sm);">Caution 80%+</span>
+          {% else %}
+          <span style="font-size: 0.75rem; font-weight: 700; background: var(--color-success-bg); color: #34d399; padding: 4px 8px; border-radius: var(--radius-sm);">On Track</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="budget-amounts">
+        <span>Spent: <strong>{{ currency }}{{ "{:,.2f}".format(b.spent) }}</strong></span>
+        <span>Limit: <strong>{{ currency }}{{ "{:,.2f}".format(b.monthly_limit) }}</strong></span>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-bar {{ b.status_class }}" style="width: {{ b.percentage }}%;"></div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-top: 8px; color: var(--text-muted);">
+        <span>{{ b.raw_percentage }}% utilized</span>
+        <span>Remaining: <strong style="color: {% if b.remaining == 0 %}var(--color-danger){% else %}var(--color-success){% endif %};">{{ currency }}{{ "{:,.2f}".format(b.remaining) }}</strong></span>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; border-top: 1px solid var(--border-subtle); padding-top: 14px;">
+      <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="editBudget('{{ b.category_id }}', '{{ b.monthly_limit }}')">
+        Edit Limit
+      </button>
+      <form action="/budgets/{{ b.id }}/delete" method="POST" onsubmit="return confirm('Remove budget for {{ b.category_name }}?');">
+        <input type="hidden" name="month_year" value="{{ current_month_str }}">
+        <button type="submit" class="btn-danger-outline" style="padding: 6px 12px;">Remove</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
+  <div style="font-size: 46px; margin-bottom: 12px;">🎯</div>
+  <h2>No Budgets Configured for {{ current_month_str }}</h2>
+  <p style="margin-top: 6px; font-size: 0.9rem;">Start setting realistic monthly limits for categories like Food, Utilities, or Shopping.</p>
+  <button class="btn btn-primary" style="margin-top: 20px;" onclick="openModal('setBudgetModal')">
+    Create First Budget Limit
+  </button>
+</div>
+{% endif %}
+
+<!-- Modal: Set Category Budget -->
+<div id="setBudgetModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="budgetModalTitle">Set Category Budget</h3>
+      <button class="btn-close-modal" onclick="closeModal('setBudgetModal')">✕</button>
+    </div>
+    <form action="/budgets/set" method="POST" class="modal-body">
+      <input type="hidden" name="month_year" value="{{ current_month_str }}">
+
+      <div class="form-group">
+        <label class="form-label" for="budget_category_id">Expense Category *</label>
+        <select id="budget_category_id" name="category_id" class="form-control" required>
+          {% for cat in available_categories %}
+          <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="monthly_limit">Monthly Spending Limit ({{ currency }}) *</label>
+        <input type="number" step="1" min="1" id="monthly_limit" name="monthly_limit" class="form-control" placeholder="e.g. 500" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Effective Month</label>
+        <input type="text" class="form-control" value="{{ current_month_str }}" disabled style="opacity: 0.7;">
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('setBudgetModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex: 1;">Save Budget</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function editBudget(categoryId, limit) {
+    const catSelect = document.getElementById('budget_category_id');
+    const limitInput = document.getElementById('monthly_limit');
+    if (catSelect && limitInput) {
+      catSelect.value = categoryId;
+      limitInput.value = limit;
+      document.getElementById('budgetModalTitle').innerText = 'Update Category Budget';
+      openModal('setBudgetModal');
+    }
+  }
+</script>
+{% endblock %}

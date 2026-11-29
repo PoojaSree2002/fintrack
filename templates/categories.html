@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block title %}Category Management - FinTrack{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="page-title">
+    <h1>Category Management</h1>
+    <p>Organize, customize, and manage expense and income categories with personalized colors & icons</p>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary" onclick="openModal('addCategoryModal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Add Custom Category
+    </button>
+  </div>
+</div>
+
+<!-- Category Stats Metrics -->
+<div class="metrics-grid">
+  <div class="card metric-card accent-indigo">
+    <div class="metric-header">
+      <span class="metric-title">Total Categories</span>
+      <div class="metric-icon-wrap" style="color: #6366f1;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ total_categories }}</div>
+    <div class="metric-badge badge-neutral">Active in system</div>
+  </div>
+
+  <div class="card metric-card accent-purple">
+    <div class="metric-header">
+      <span class="metric-title">Custom Categories</span>
+      <div class="metric-icon-wrap" style="color: #8b5cf6;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ custom_count }}</div>
+    <div class="metric-badge badge-positive">Personalized by you</div>
+  </div>
+
+  <div class="card metric-card accent-rose">
+    <div class="metric-header">
+      <span class="metric-title">Expense Categories</span>
+      <div class="metric-icon-wrap" style="color: #f43f5e;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ expense_count }}</div>
+    <div class="metric-badge badge-neutral">Available for expenses</div>
+  </div>
+
+  <div class="card metric-card accent-emerald">
+    <div class="metric-header">
+      <span class="metric-title">Income Categories</span>
+      <div class="metric-icon-wrap" style="color: #10b981;">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+        </svg>
+      </div>
+    </div>
+    <div class="metric-amount">{{ income_count }}</div>
+    <div class="metric-badge badge-neutral">Available for earnings</div>
+  </div>
+</div>
+
+<!-- Main Split: Expense & Income Sections -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 24px; margin-bottom: 30px;">
+
+  <!-- Expense Categories Card -->
+  <div class="card">
+    <div class="section-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 1.25rem;">💳</span>
+        <h2>Expense Categories</h2>
+        <span style="background: var(--color-danger-bg); color: var(--color-danger); font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-sm);">
+          {{ expense_count }}
+        </span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Type</th>
+            <th>Activity</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in expense_categories %}
+          <tr>
+            <td>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; background: {{ cat.color }}22; color: {{ cat.color }}; border: 1.5px solid {{ cat.color }}55; font-size: 1.1rem;">
+                  {{ cat.icon }}
+                </span>
+                <div>
+                  <span style="font-weight: 600; color: var(--text-primary);">{{ cat.name }}</span>
+                  <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {{ cat.color }};"></span>
+                    <span style="font-size: 0.72rem; color: var(--text-muted);">{{ cat.color }}</span>
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if cat.is_custom %}
+              <span style="display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: var(--radius-sm); background: rgba(99, 102, 241, 0.12); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.3);">
+                Custom
+              </span>
+              {% else %}
+              <span style="display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--bg-card-hover); color: var(--text-muted); border: 1px solid var(--border-subtle);">
+                Default
+              </span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="font-size: 0.84rem; font-weight: 600; color: var(--text-primary);">
+                {{ cat.tx_count }} txns
+              </div>
+              {% if cat.total_amount > 0 %}
+              <div style="font-size: 0.75rem; color: var(--color-danger); font-weight: 500;">
+                {{ currency }}{{ "{:,.2f}".format(cat.total_amount) }} spent
+              </div>
+              {% else %}
+              <div style="font-size: 0.75rem; color: var(--text-muted);">No spending</div>
+              {% endif %}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              {% if cat.is_custom %}
+              <button 
+                type="button" 
+                class="btn-edit-outline" 
+                title="Edit category"
+                onclick="openEditCategory('{{ cat.id }}', '{{ cat.name|replace('\'', '\\\'') }}', '{{ cat.icon }}', '{{ cat.color }}')">
+                ✎ Edit
+              </button>
+              <form action="/categories/{{ cat.id }}/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete \'{{ cat.name }}\'? Linked transactions will be safely reassigned.');">
+                <button type="submit" class="btn-danger-outline" title="Delete category">🗑</button>
+              </form>
+              {% else %}
+              <span style="font-size: 0.78rem; color: var(--text-muted); font-style: italic; padding: 4px 6px;">
+                🔒 Protected
+              </span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Income Categories Card -->
+  <div class="card">
+    <div class="section-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 1.25rem;">💰</span>
+        <h2>Income Categories</h2>
+        <span style="background: var(--color-success-bg); color: var(--color-success); font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-sm);">
+          {{ income_count }}
+        </span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Type</th>
+            <th>Activity</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in income_categories %}
+          <tr>
+            <td>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; background: {{ cat.color }}22; color: {{ cat.color }}; border: 1.5px solid {{ cat.color }}55; font-size: 1.1rem;">
+                  {{ cat.icon }}
+                </span>
+                <div>
+                  <span style="font-weight: 600; color: var(--text-primary);">{{ cat.name }}</span>
+                  <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {{ cat.color }};"></span>
+                    <span style="font-size: 0.72rem; color: var(--text-muted);">{{ cat.color }}</span>
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if cat.is_custom %}
+              <span style="display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: var(--radius-sm); background: rgba(99, 102, 241, 0.12); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.3);">
+                Custom
+              </span>
+              {% else %}
+              <span style="display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--bg-card-hover); color: var(--text-muted); border: 1px solid var(--border-subtle);">
+                Default
+              </span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="font-size: 0.84rem; font-weight: 600; color: var(--text-primary);">
+                {{ cat.tx_count }} txns
+              </div>
+              {% if cat.total_amount > 0 %}
+              <div style="font-size: 0.75rem; color: var(--color-success); font-weight: 500;">
+                {{ currency }}{{ "{:,.2f}".format(cat.total_amount) }} earned
+              </div>
+              {% else %}
+              <div style="font-size: 0.75rem; color: var(--text-muted);">No earnings</div>
+              {% endif %}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              {% if cat.is_custom %}
+              <button 
+                type="button" 
+                class="btn-edit-outline" 
+                title="Edit category"
+                onclick="openEditCategory('{{ cat.id }}', '{{ cat.name|replace('\'', '\\\'') }}', '{{ cat.icon }}', '{{ cat.color }}')">
+                ✎ Edit
+              </button>
+              <form action="/categories/{{ cat.id }}/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete \'{{ cat.name }}\'? Linked transactions will be safely reassigned.');">
+                <button type="submit" class="btn-danger-outline" title="Delete category">🗑</button>
+              </form>
+              {% else %}
+              <span style="font-size: 0.78rem; color: var(--text-muted); font-style: italic; padding: 4px 6px;">
+                🔒 Protected
+              </span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal: Add Custom Category -->
+<div class="modal-overlay" id="addCategoryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Create Custom Category</h2>
+      <button class="modal-close" onclick="closeModal('addCategoryModal')">&times;</button>
+    </div>
+    <form action="/categories/add" method="POST">
+      <div class="form-group">
+        <label class="form-label">Category Name</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g., Pet Care, Gym Membership, Freelance" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category Type</label>
+        <div class="segmented-control">
+          <label class="segment-btn">
+            <input type="radio" name="type" value="expense" checked>
+            <span>💸 Expense</span>
+          </label>
+          <label class="segment-btn">
+            <input type="radio" name="type" value="income">
+            <span>💰 Income</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Icon / Emoji Selector -->
+      <div class="form-group">
+        <label class="form-label">Icon / Emoji</label>
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="addCategoryIconInput" name="icon" class="form-control" value="🏷️" style="width: 70px; text-align: center; font-size: 1.2rem;" maxlength="4" required>
+          <span style="font-size: 0.8rem; color: var(--text-muted); align-self: center;">Pick an emoji below or type your own:</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for em in ['🛒', '🍕', '☕', '🚗', '✈️', '🏠', '💡', '🎮', '🎬', '🐾', '💊', '🏋️', '📚', '💻', '🎁', '🛍️', '💼', '📈', '🏖️', '🏷️'] %}
+          <button type="button" class="btn" style="padding: 4px 8px; font-size: 1.1rem; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;" onclick="document.getElementById('addCategoryIconInput').value = '{{ em }}';">
+            {{ em }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Color Swatch & Picker -->
+      <div class="form-group">
+        <label class="form-label">Category Color</label>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+          <input type="color" id="addCategoryColorInput" name="color" value="#6366f1" style="width: 42px; height: 38px; border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer; padding: 2px;">
+          <span id="addCategoryColorHex" style="font-family: monospace; font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">#6366f1</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for col, label in [('#6366f1', 'Indigo'), ('#8b5cf6', 'Purple'), ('#ec4899', 'Pink'), ('#f43f5e', 'Rose'), ('#ef4444', 'Red'), ('#f97316', 'Orange'), ('#f59e0b', 'Amber'), ('#10b981', 'Emerald'), ('#06b6d4', 'Cyan'), ('#0ea5e9', 'Sky'), ('#3b82f6', 'Blue'), ('#64748b', 'Slate')] %}
+          <button type="button" title="{{ label }}" style="width: 26px; height: 26px; border-radius: 50%; background: {{ col }}; border: 2px solid #ffffff; box-shadow: 0 0 0 1px var(--border-subtle); cursor: pointer;" onclick="document.getElementById('addCategoryColorInput').value = '{{ col }}'; document.getElementById('addCategoryColorHex').innerText = '{{ col }}';"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addCategoryModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Custom Category -->
+<div class="modal-overlay" id="editCategoryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Edit Custom Category</h2>
+      <button class="modal-close" onclick="closeModal('editCategoryModal')">&times;</button>
+    </div>
+    <form id="editCategoryForm" action="" method="POST">
+      <div class="form-group">
+        <label class="form-label">Category Name</label>
+        <input type="text" id="editCategoryName" name="name" class="form-control" required>
+      </div>
+
+      <!-- Icon / Emoji Selector -->
+      <div class="form-group">
+        <label class="form-label">Icon / Emoji</label>
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="editCategoryIconInput" name="icon" class="form-control" value="🏷️" style="width: 70px; text-align: center; font-size: 1.2rem;" maxlength="4" required>
+          <span style="font-size: 0.8rem; color: var(--text-muted); align-self: center;">Pick an emoji below or type your own:</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for em in ['🛒', '🍕', '☕', '🚗', '✈️', '🏠', '💡', '🎮', '🎬', '🐾', '💊', '🏋️', '📚', '💻', '🎁', '🛍️', '💼', '📈', '🏖️', '🏷️'] %}
+          <button type="button" class="btn" style="padding: 4px 8px; font-size: 1.1rem; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer;" onclick="document.getElementById('editCategoryIconInput').value = '{{ em }}';">
+            {{ em }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Color Swatch & Picker -->
+      <div class="form-group">
+        <label class="form-label">Category Color</label>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+          <input type="color" id="editCategoryColorInput" name="color" value="#6366f1" style="width: 42px; height: 38px; border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer; padding: 2px;">
+          <span id="editCategoryColorHex" style="font-family: monospace; font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">#6366f1</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--bg-card-hover); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          {% for col, label in [('#6366f1', 'Indigo'), ('#8b5cf6', 'Purple'), ('#ec4899', 'Pink'), ('#f43f5e', 'Rose'), ('#ef4444', 'Red'), ('#f97316', 'Orange'), ('#f59e0b', 'Amber'), ('#10b981', 'Emerald'), ('#06b6d4', 'Cyan'), ('#0ea5e9', 'Sky'), ('#3b82f6', 'Blue'), ('#64748b', 'Slate')] %}
+          <button type="button" title="{{ label }}" style="width: 26px; height: 26px; border-radius: 50%; background: {{ col }}; border: 2px solid #ffffff; box-shadow: 0 0 0 1px var(--border-subtle); cursor: pointer;" onclick="document.getElementById('editCategoryColorInput').value = '{{ col }}'; document.getElementById('editCategoryColorHex').innerText = '{{ col }}';"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 24px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editCategoryModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Dynamic color input hex updater
+  document.getElementById('addCategoryColorInput')?.addEventListener('input', (e) => {
+    document.getElementById('addCategoryColorHex').innerText = e.target.value;
+  });
+  document.getElementById('editCategoryColorInput')?.addEventListener('input', (e) => {
+    document.getElementById('editCategoryColorHex').innerText = e.target.value;
+  });
+
+  function openEditCategory(id, name, icon, color) {
+    const form = document.getElementById('editCategoryForm');
+    if (form) form.action = `/categories/${id}/edit`;
+    
+    const nameInput = document.getElementById('editCategoryName');
+    if (nameInput) nameInput.value = name;
+
+    const iconInput = document.getElementById('editCategoryIconInput');
+    if (iconInput) iconInput.value = icon || '🏷️';
+
+    const colorInput = document.getElementById('editCategoryColorInput');
+    const colorHex = document.getElementById('editCategoryColorHex');
+    if (colorInput) colorInput.value = color || '#6366f1';
+    if (colorHex) colorHex.innerText = color || '#6366f1';
+
+    openModal('editCategoryModal');
+  }
+</script>
+{% endblock %}
+
