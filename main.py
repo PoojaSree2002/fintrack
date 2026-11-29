@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from datetime import datetime
 
 from app.database import engine, Base, SessionLocal
 from app.seed import seed_default_categories
@@ -54,6 +55,12 @@ async def custom_http_exception_handler(request: Request, exc: StarletteHTTPExce
     if exc.status_code == 404:
         return RedirectResponse(url="/dashboard", status_code=302)
     return RedirectResponse(url="/dashboard", status_code=302)
+
+
+@app.get("/health")
+async def health_check():
+    """Lightweight health endpoint — used by UptimeRobot to keep the service awake."""
+    return JSONResponse({"status": "ok", "timestamp": datetime.utcnow().isoformat()})
 
 
 if __name__ == "__main__":
